@@ -59,11 +59,29 @@ typedef enum {
   MSTATE_PERFORMING,   /* transfer data */
   MSTATE_RATELIMITING, /* wait because limit-rate exceeded */
   MSTATE_FINISH,       /* closing down a successful transfer operation */
+  MSTATE_FOLLOW,       /* follow a request, possibly */
+  MSTATE_RETRY,        /* retry a transfer, possibly */
   MSTATE_DONE,         /* post data transfer operation */
+  MSTATE_FAILED,       /* transfer has failed, error state */
   MSTATE_COMPLETED,    /* operation complete */
   MSTATE_MSGSENT,      /* the operation complete message is sent */
   MSTATE_LAST          /* not a true state, never use this */
 } CURLMstate;
+
+struct multi_xfer_state {
+#ifdef CURLVERBOSE
+  const char *name;
+#endif
+  const uint8_t id;
+  const uint8_t is_terminal;   /* != 0: state without further progress */
+  const uint8_t has_timeout;   /* 0 no, != 0 yes */
+  const int8_t has_conn;       /* -1 maybe, 0 no, 1 yes */
+  void (* const on_enter)(struct Curl_easy *data, CURLMstate from_state);
+  CURLcode (* const process)(struct Curl_easy *data);
+  CURLcode (* const get_pollset)(struct Curl_easy *data,
+                                 struct easy_pollset *ps);
+};
+extern const struct multi_xfer_state mxfer_state[MSTATE_LAST];
 
 #define CURLPIPE_ANY (CURLPIPE_MULTIPLEX)
 
